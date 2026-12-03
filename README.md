@@ -1,40 +1,53 @@
 # Socket-Clipboard
-LAN-wide clipboard syncronization tool using .NET socket
 
-![Screenshot](Info/MainUI.png)
+LAN-wide plain-text clipboard synchronization for Windows, implemented in C++.
 
-[Download Binary at Release](https://github.com/willnode/Socket-Clipboard/releases)
+The application watches the Windows Unicode-text clipboard and sends changes to
+the peers supplied on the command line. Each running instance also accepts
+incoming clipboard updates on the same TCP port. It has no GUI and runs in the
+foreground; press Ctrl+C to exit.
 
-## Introduction
+## Build
 
-The software is made for those who often run multiple computer (windows) on their desk.
+Build with CMake and a Windows C++17 compiler:
 
-The software syncronize clipboard buffer between computer using TCP/Net Socket. The software run both as a Client and Server at any time.
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+```
 
-In order to make it work you need to make your computers run in the same network and all running the same version of this software, then list every client in every computer so each can send packets each other seamlessly.
+Protocol tests can be built and run on Windows, macOS, or Linux:
 
-Each client is recognized by their hostname (which is equivalent to its computer name). You can add or remove clients using Hosts menu bar. When you add a client, it's mean that client are able to receive your clipboard data.
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
-## Capabilities
+The clipboard application itself is built only on Windows and requires no
+third-party libraries.
 
-As soon as you hit Ctrl+C the clipboard packet is sent to clients you listed. Then each client will receive the packet then update its clipboard buffer. This way all computer will have the same clipboard data.
+## Run
 
-You can transfer strings, images, and files. Multiple files with directories are accepted and instantly sent to all clients. 
+```powershell
+.\build\Release\SocketClipboard.exe --port 5000 --peer computer-a --peer 192.168.1.20
+```
 
-All computer clients must be in the same port number. You can use different port number for different clipboard packet layer. Port number can be changed by clicking the port number in status bar.
+Run the program on each computer, listing the other computers as peers. Use the
+same port on every instance and allow inbound TCP connections to that port in
+the Windows firewall. Port 5000 is the default.
 
-There is a notification icon for quick hint of send/receive activities. You can click that to hide or show the main UI.
+The C++ port currently synchronizes plain text only. Image and file transfer,
+the original graphical interface, tray icon, and registry-based settings are
+not included.
 
-## Limitation
+## Protocol
 
-As of v1.2 you can transfer big files without any problem. However note that currently there are no way to abort a transfer except killing the software instead.
-
-![Transfer big files in action](Info/FileLoader.png)
-
-When a file is send, all client save the file in %temp% folder, and it's not cleaned up automatically. Consider to clean up that temporarty folder occasionally.
-
-If a connection didn't work please check if all clients: has firewall grant, on the same network, on the same port, and running socket-clipboard with the same version.
+Packets use a versioned `SCLP` header followed by UTF-8 text. Incoming payloads
+are limited to 16 MiB and validated before updating the clipboard. This is a
+new protocol and is not wire-compatible with the former .NET BinaryFormatter
+application; update all peers together.
 
 ## License
 
-Distrubuted under [MIT License](LICENSE).
+Distributed under the [MIT License](LICENSE).
